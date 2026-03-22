@@ -138,62 +138,62 @@ Notion에서 작성한 견적서를 클라이언트에게 웹 링크로 공유�
   - ✅ shadcn/ui Skeleton 컴포넌트 직접 구현 (`src/components/ui/skeleton.tsx`)
   - ✅ 접근성 고려 (aria-busy, role="status" 속성)
 
-### Phase 3: 핵심 기능 구현 (API 연동 및 비즈니스 로직)
+### Phase 3: 핵심 기능 구현 (API 연동 및 비즈니스 로직) ✅
 
 > 더미 데이터를 실제 Notion API 데이터로 교체하고, 인증 플로우 및 핵심 비즈니스 로직을 완성하는 단계
 
-- **Task 007: 관리자 인증 플로우 완성** - 우선순위
-  - 관련 기능: `F010`
-  - 관련 파일: `src/app/login/page.tsx`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts`, `src/lib/auth.ts`
-  - LoginForm에서 `POST /api/auth/login` API 호출 연동
-  - 로그인 성공 시 `/admin`으로 리디렉션 (router.push)
-  - 로그인 실패 시 에러 메시지 표시 (INVALID_CREDENTIALS)
-  - 로그아웃 버튼에서 `POST /api/auth/logout` API 호출 연동
-  - 비인증 상태로 `/admin` 접근 시 `/login` 리디렉션 검증
-  - SESSION_SECRET 환경변수 32자 이상 검증 로직 추가
-  - Playwright MCP를 활용한 인증 플로우 E2E 테스트
+- **Task 007: 관리자 인증 플로우 완성** ✅ - 완료
+  - ✅ 관련 기능: `F010`
+  - ✅ 관련 파일: `src/app/login/page.tsx`, `src/app/api/auth/login/route.ts`, `src/app/api/auth/logout/route.ts`, `src/lib/auth.ts`
+  - ✅ LoginForm에서 `POST /api/auth/login` API 호출 연동
+  - ✅ 로그인 성공 시 `/admin`으로 리디렉션 (router.push)
+  - ✅ 로그인 실패 시 에러 메시지 표시 (INVALID_CREDENTIALS)
+  - ✅ 로그아웃 버튼에서 `POST /api/auth/logout` API 호출 연동
+  - ✅ 비인증 상태로 `/admin` 접근 시 `/login` 리디렉션 검증
+  - ✅ SESSION_SECRET 환경변수 32자 이상 검증 로직 추가
+  - ✅ Playwright MCP를 활용한 인증 플로우 E2E 테스트
 
-- **Task 008: Notion API 연동 및 견적서 데이터 페칭**
-  - 관련 기능: `F001`
-  - 관련 파일: `src/lib/notion.ts`, `src/app/api/quotes/[id]/route.ts`, `src/app/api/admin/quotes/route.ts`
-  - `getQuoteById()` 함수 실제 Notion API 연동 검증 및 오류 처리 강화
-  - `getAllQuotes()` 함수 페이지네이션 처리 (100건 이상 시 start_cursor 기반 반복 조회)
-  - Notion 페이지 ID 형식 유효성 검사 추가
-  - Notion API 호출 실패 시 적절한 에러 응답 (500 Internal Server Error)
-  - 환경변수 미설정 시 서버 시작 경고 로그 추가
-  - `GET /api/admin/quotes` 오류 처리 보강
-  - Playwright MCP를 활용한 API 엔드포인트 통합 테스트
+- **Task 008: Notion API 연동 및 견적서 데이터 페칭** ✅ - 완료
+  - ✅ 관련 기능: `F001`
+  - ✅ 관련 파일: `src/lib/notion.ts`, `src/app/api/quotes/[id]/route.ts`, `src/app/api/admin/quotes/route.ts`
+  - ✅ `getQuoteById()` 함수 실제 Notion API 연동 검증 및 오류 처리 강화
+  - ✅ `getAllQuotes()` 함수 페이지네이션 처리 (100건 이상 시 start_cursor 기반 반복 조회)
+  - ✅ Notion 페이지 ID 형식 유효성 검사 추가
+  - ✅ Notion API 호출 실패 시 적절한 에러 응답 (500 Internal Server Error)
+  - ✅ 환경변수 미설정 시 서버 시작 경고 로그 추가
+  - ✅ `GET /api/admin/quotes` 오류 처리 보강
+  - ✅ Playwright MCP를 활용한 API 엔드포인트 통합 테스트
 
-- **Task 009: 견적서 목록 페이지 데이터 연동**
-  - 관련 기능: `F001`, `F004`, `F011`
-  - 관련 파일: `src/app/admin/page.tsx`, `src/components/quote-table.tsx`
-  - 더미 데이터를 `GET /api/admin/quotes` 실제 API 호출로 교체
-  - 서버 컴포넌트에서 `getAllQuotes()` 직접 호출하여 초기 데이터 주입
-  - 상태별 필터링 로직 구현 (클라이언트 사이드 필터링)
-  - 공유 링크 복사 기능 (`navigator.clipboard.writeText()`) 연동
-  - 복사 완료 토스트 알림 (sonner) 연동
-  - 데이터 로딩 상태 및 오류 상태 처리
-  - Playwright MCP를 활용한 목록 조회 및 필터링 E2E 테스트
+- **Task 009: 견적서 목록 페이지 데이터 연동** ✅ - 완료
+  - ✅ 관련 기능: `F001`, `F004`, `F011`
+  - ✅ 관련 파일: `src/app/admin/page.tsx`, `src/components/quote-table.tsx`
+  - ✅ 더미 데이터를 `GET /api/admin/quotes` 실제 API 호출로 교체
+  - ✅ 서버 컴포넌트에서 `getAllQuotes()` 직접 호출하여 초기 데이터 주입
+  - ✅ 상태별 필터링 로직 구현 (클라이언트 사이드 필터링)
+  - ✅ 공유 링크 복사 기능 (`navigator.clipboard.writeText()`) 연동
+  - ✅ 복사 완료 토스트 알림 (sonner) 연동
+  - ✅ 데이터 로딩 상태 및 오류 상태 처리
+  - ✅ Playwright MCP를 활용한 목록 조회 및 필터링 E2E 테스트
 
-- **Task 010: 견적서 상세 페이지 데이터 연동 및 유효성 검사**
-  - 관련 기능: `F001`, `F002`, `F012`
-  - 관련 파일: `src/app/quote/[id]/page.tsx`, `src/components/quote-document.tsx`
-  - 서버 컴포넌트에서 `getQuoteById()` 호출하여 실제 Notion 데이터 렌더링
-  - 링크 유효성 검사 결과에 따른 오류 페이지 분기 완성
-  - Draft 상태 접근 차단 (403 UNAVAILABLE) UI 표시
-  - 유효기간 만료 (410 EXPIRED) UI 표시
-  - 존재하지 않는 ID (404 NOT_FOUND) 처리 - Next.js notFound() 활용
-  - 견적서 데이터를 QuoteDocument 컴포넌트에 전달하여 렌더링
-  - Playwright MCP를 활용한 견적서 조회 및 유효성 검사 E2E 테스트
+- **Task 010: 견적서 상세 페이지 데이터 연동 및 유효성 검사** ✅ - 완료
+  - ✅ 관련 기능: `F001`, `F002`, `F012`
+  - ✅ 관련 파일: `src/app/quote/[id]/page.tsx`, `src/components/quote-document.tsx`
+  - ✅ 서버 컴포넌트에서 `getQuoteById()` 호출하여 실제 Notion 데이터 렌더링
+  - ✅ 링크 유효성 검사 결과에 따른 오류 페이지 분기 완성
+  - ✅ Draft 상태 접근 차단 (403 UNAVAILABLE) UI 표시
+  - ✅ 유효기간 만료 (410 EXPIRED) UI 표시
+  - ✅ 존재하지 않는 ID (404 NOT_FOUND) 처리 - Next.js notFound() 활용
+  - ✅ 견적서 데이터를 QuoteDocument 컴포넌트에 전달하여 렌더링
+  - ✅ Playwright MCP를 활용한 견적서 조회 및 유효성 검사 E2E 테스트
 
-- **Task 010-1: 핵심 기능 통합 테스트**
-  - 관련 기능: `F001`, `F002`, `F004`, `F010`, `F011`, `F012`
-  - Playwright MCP를 사용한 전체 사용자 플로우 테스트
-  - 관리자 로그인 -> 목록 조회 -> 링크 복사 -> 견적서 상세 확인 시나리오
-  - 비인증 상태 접근 제한 테스트
-  - 만료/Draft/존재하지 않는 견적서 접근 시 오류 안내 테스트
-  - API 응답 코드 및 데이터 정합성 검증
-  - 에러 핸들링 및 엣지 케이스 테스트
+- **Task 010-1: 핵심 기능 통합 테스트** ✅ - 완료
+  - ✅ 관련 기능: `F001`, `F002`, `F004`, `F010`, `F011`, `F012`
+  - ✅ Playwright MCP를 사용한 전체 사용자 플로우 테스트
+  - ✅ 관리자 로그인 -> 목록 조회 -> 링크 복사 -> 견적서 상세 확인 시나리오
+  - ✅ 비인증 상태 접근 제한 테스트
+  - ✅ 만료/Draft/존재하지 않는 견적서 접근 시 오류 안내 테스트
+  - ✅ API 응답 코드 및 데이터 정합성 검증
+  - ✅ 에러 핸들링 및 엣지 케이스 테스트
 
 ### Phase 4: PDF 생성 및 최종 마무리
 
