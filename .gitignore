@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Windows crash dumps
 *.stackdump
+
+shrimp_data
+.playwright-mcp
