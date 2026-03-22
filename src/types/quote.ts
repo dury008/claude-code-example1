@@ -32,7 +32,7 @@ export interface QuoteListItem {
 }
 
 /** API 오류 코드 */
-export type QuoteErrorCode = "NOT_FOUND" | "EXPIRED";
+export type QuoteErrorCode = "NOT_FOUND" | "EXPIRED" | "UNAVAILABLE";
 
 export interface QuoteErrorResponse {
   error: QuoteErrorCode;

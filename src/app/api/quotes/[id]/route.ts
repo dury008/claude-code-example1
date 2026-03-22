@@ -29,7 +29,12 @@ export async function GET(
     return NextResponse.json<QuoteErrorResponse>({ error: "NOT_FOUND" }, { status: 404 });
   }
 
-  // 유효기간 만료 확인 (F012)
+  // 대기 상태 접근 불가 확인
+  if (quote.status === "대기") {
+    return NextResponse.json<QuoteErrorResponse>({ error: "UNAVAILABLE" }, { status: 403 });
+  }
+
+  // 유효기간 만료 확인
   if (quote.valid_until) {
     const expiry = new Date(quote.valid_until);
     expiry.setHours(23, 59, 59, 999);

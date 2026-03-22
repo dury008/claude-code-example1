@@ -1,101 +1,61 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getQuoteById } from "@/lib/notion";
 import { QuoteDocument } from "@/components/quote-document";
 import { QuoteError } from "@/components/quote-error";
-import { Button } from "@/components/ui/button";
 import { Download, ArrowLeft } from "lucide-react";
+import { PdfDownloadButton } from "@/components/pdf-download-button";
 import Link from "next/link";
 
 interface QuotePageProps {
   params: Promise<{ id: string }>;
 }
 
-/**
- * 더미 견적서 데이터
- * TODO: Task 010에서 getQuoteById() 실제 Notion API 호출로 교체
- */
-const dummyQuote = {
-  id: "1",
-  project_name: "홈페이지 리뉴얼",
-  client_name: "홍길동",
-  status: "Sent" as const,
-  total_amount: 2800000,
-  valid_until: "2026-04-30",
-  issued_at: "2026-03-19",
-  line_items: [
-    {
-      description: "기획 및 디자인",
-      quantity: 1,
-      unit_price: 500000,
-      amount: 500000,
-    },
-    {
-      description: "프론트엔드 개발",
-      quantity: 1,
-      unit_price: 1500000,
-      amount: 1500000,
-    },
-    {
-      description: "백엔드 API 연동",
-      quantity: 1,
-      unit_price: 800000,
-      amount: 800000,
-    },
-  ],
-};
-
-/**
- * 견적서 오류 유형
- * TODO: Task 010에서 실제 API 응답 에러 코드로 연동
- */
-type ErrorType = "NOT_FOUND" | "EXPIRED" | "UNAVAILABLE" | null;
-
 export async function generateMetadata({
   params,
 }: QuotePageProps): Promise<Metadata> {
   const { id } = await params;
-  // TODO: Task 010에서 실제 Notion API 데이터로 교체
-  if (id !== "1") return { title: "견적서를 찾을 수 없음" };
-  return { title: `${dummyQuote.project_name} 견적서` };
-}
-
-/**
- * 더미 견적서 유효성 검사
- * TODO: Task 010에서 실제 API 응답 기반 유효성 검사로 교체
- */
-function getQuoteError(id: string): ErrorType {
-  // 더미: 특정 ID별로 오류 시뮬레이션
-  if (id === "not-found") return "NOT_FOUND";
-  if (id === "expired") return "EXPIRED";
-  if (id === "draft") return "UNAVAILABLE";
-  return null;
+  const quote = await getQuoteById(id);
+  if (!quote) return { title: "견적서를 찾을 수 없음" };
+  return {
+    title: `${quote.quote_number} 견적서`,
+    description: `${quote.client_name}에게 발송된 견적서입니다. 유효기간: ${quote.valid_until}`,
+    openGraph: {
+      title: `${quote.quote_number} 견적서`,
+      description: `${quote.client_name} 견적서`,
+    },
+  };
 }
 
 /**
  * 견적서 상세 페이지 (공개 링크)
  * 클라이언트가 공유 링크(/quote/[id])로 접근하여 견적서를 확인합니다.
- * 인증 없이 접근 가능한 공개 페이지입니다.
  */
 export default async function QuotePage({ params }: QuotePageProps) {
   const { id } = await params;
 
-  // TODO: Task 010에서 실제 Notion API 데이터 페칭으로 교체
-  // const quote = await getQuoteById(id);
-  // if (!quote) notFound();
+  const quote = await getQuoteById(id);
 
-  /* 더미: 404 처리 시뮬레이션 */
-  if (id === "404") {
+  if (!quote) {
     notFound();
   }
 
-  /* 오류 유형 확인 */
-  const errorType = getQuoteError(id);
-  if (errorType) {
-    return <QuoteError type={errorType} />;
+  // 대기 상태: 아직 발송되지 않은 견적서
+  if (quote.status === "대기") {
+    return <QuoteError type="UNAVAILABLE" />;
   }
 
-  /* 더미 데이터 사용 (실제에서는 API 응답 데이터 사용) */
-  const quote = dummyQuote;
+  // 유효기간 만료 확인 (valid_until 날짜의 23:59:59까지 유효)
+  if (quote.valid_until) {
+    const expiry = new Date(quote.valid_until);
+    expiry.setHours(23, 59, 59, 999);
+    if (expiry < new Date()) {
+      return <QuoteError type="EXPIRED" />;
+    }
+  }
+
+  // QuoteDocument는 project_name 필드를 사용하므로 quote_number로 매핑
+  const quoteDoc = { ...quote, project_name: quote.quote_number };
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -106,7 +66,7 @@ export default async function QuotePage({ params }: QuotePageProps) {
       >
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-14">
-            {/* 뒤로가기 링크 (비어있는 상태) */}
+            {/* 뒤로가기 링크 */}
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -117,16 +77,14 @@ export default async function QuotePage({ params }: QuotePageProps) {
             </Link>
 
             {/* PDF 다운로드 버튼 */}
-            <Button
+            <PdfDownloadButton
+              quoteNumber={quote.quote_number}
+              clientName={quote.client_name}
               variant="default"
               size="sm"
-              aria-label="견적서를 PDF로 다운로드"
               className="gap-1.5"
-            >
-              {/* TODO: Task 011에서 html2canvas + jsPDF 다운로드 로직 구현 */}
-              <Download className="size-4" aria-hidden="true" />
-              <span>PDF 다운로드</span>
-            </Button>
+              label="PDF 다운로드"
+            />
           </div>
         </div>
       </nav>
@@ -142,20 +100,18 @@ export default async function QuotePage({ params }: QuotePageProps) {
         </div>
 
         {/* 견적서 문서 영역 (PDF 캡처 대상) */}
-        <QuoteDocument quote={quote} />
+        <QuoteDocument quote={quoteDoc} />
 
         {/* 하단 PDF 다운로드 버튼 (모바일 편의성) */}
         <div className="mt-6 flex justify-center">
-          <Button
+          <PdfDownloadButton
+            quoteNumber={quote.quote_number}
+            clientName={quote.client_name}
             variant="outline"
             size="lg"
-            aria-label="견적서를 PDF로 다운로드"
             className="gap-2 w-full sm:w-auto"
-          >
-            {/* TODO: Task 011에서 동일한 다운로드 핸들러 연동 */}
-            <Download className="size-4" aria-hidden="true" />
-            <span>PDF로 저장하기</span>
-          </Button>
+            label="PDF로 저장하기"
+          />
         </div>
       </main>
 

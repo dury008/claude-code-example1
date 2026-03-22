@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,28 +18,38 @@ interface LoginFormProps {
  * ID/PW 입력 및 로그인 버튼, 에러 메시지 표시를 담당합니다.
  */
 export function LoginForm({ className }: LoginFormProps) {
-  // TODO: 실제 로그인 API 호출 로직 구현 필요 (Task 007)
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /**
-   * 폼 제출 핸들러 (더미 처리)
-   * TODO: POST /api/auth/login 호출 및 /admin 리디렉션 구현 필요
-   */
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    console.log("로그인 시도:", {
-      id: formData.get("id"),
-      password: formData.get("password"),
-    });
+    const id = formData.get("id") as string;
+    const password = formData.get("password") as string;
 
-    // TODO: 더미 에러 표시 - 실제 API 연동 시 제거
     setIsLoading(true);
-    setTimeout(() => {
+    setError(null);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, password }),
+      });
+
+      if (response.ok) {
+        router.push("/admin");
+      } else if (response.status === 401) {
+        setError("아이디 또는 비밀번호가 올바르지 않습니다.");
+      } else {
+        setError("로그인 중 오류가 발생했습니다.");
+      }
+    } catch {
+      setError("로그인 중 오류가 발생했습니다.");
+    } finally {
       setIsLoading(false);
-      setError("아이디 또는 비밀번호가 올바르지 않습니다.");
-    }, 1000);
+    }
   };
 
   return (

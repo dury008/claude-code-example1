@@ -16,8 +16,10 @@ export async function GET(_request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
-  // TODO: 오류 처리 - Notion API 호출 실패 시 500 응답
-  const quotes = await getAllQuotes();
-
-  return NextResponse.json(quotes, { status: 200 });
+  try {
+    const quotes = await getAllQuotes();
+    return NextResponse.json(quotes, { status: 200 });
+  } catch {
+    return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
+  }
 }

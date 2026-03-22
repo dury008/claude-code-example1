@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import { LoginForm } from "@/components/login-form";
 
 export const metadata: Metadata = {
   title: "관리자 로그인",
 };
 
-// TODO: 이미 로그인된 관리자가 접근 시 /admin으로 리디렉션 (Task 007에서 세션 확인 구현)
-
 /**
  * 관리자 로그인 페이지
- * 비로그인 상태에서 /admin 접근 시 자동으로 리디렉션됩니다.
+ * 이미 로그인된 상태에서 접근 시 /admin으로 리디렉션됩니다.
  */
-export default function LoginPage() {
+export default async function LoginPage() {
+  const session = await getSession();
+  if (session.isAdmin) {
+    redirect("/admin");
+  }
   return (
     /* 전체 화면 중앙 정렬 레이아웃 */
     <main className="min-h-screen flex items-center justify-center bg-background px-4 py-12">

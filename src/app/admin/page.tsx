@@ -1,52 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/auth";
+import { getAllQuotes } from "@/lib/notion";
 import { QuoteTable } from "@/components/quote-table";
-import { Button } from "@/components/ui/button";
-import { LogOut, FileText, RefreshCw } from "lucide-react";
+import { LogoutButton } from "@/components/logout-button";
+import { RefreshButton } from "@/components/refresh-button";
+import { FileText } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "견적서 목록",
 };
-
-/**
- * 더미 견적서 목록 데이터
- * TODO: Task 009에서 getAllQuotes() 실제 API 호출로 교체
- */
-const dummyQuotes = [
-  {
-    id: "1",
-    project_name: "홈페이지 리뉴얼",
-    client_name: "홍길동",
-    status: "Sent" as const,
-    total_amount: 2800000,
-    valid_until: "2026-04-30",
-  },
-  {
-    id: "2",
-    project_name: "모바일 앱 개발",
-    client_name: "김영희",
-    status: "Draft" as const,
-    total_amount: 5000000,
-    valid_until: "2026-05-15",
-  },
-  {
-    id: "3",
-    project_name: "쇼핑몰 구축",
-    client_name: "이철수",
-    status: "Accepted" as const,
-    total_amount: 8000000,
-    valid_until: "2026-03-31",
-  },
-  {
-    id: "4",
-    project_name: "ERP 시스템",
-    client_name: "박민수",
-    status: "Rejected" as const,
-    total_amount: 15000000,
-    valid_until: "2026-02-28",
-  },
-];
 
 /**
  * 견적서 목록 페이지 (관리자 전용)
@@ -59,9 +22,12 @@ export default async function AdminPage() {
     redirect("/login");
   }
 
-  // TODO: Task 009에서 실제 Notion API 데이터로 교체
-  // const quotes = await getAllQuotes();
-  const quotes = dummyQuotes;
+  let quotes: Awaited<ReturnType<typeof getAllQuotes>> = [];
+  try {
+    quotes = await getAllQuotes();
+  } catch {
+    quotes = [];
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -88,17 +54,7 @@ export default async function AdminPage() {
             </div>
 
             {/* 로그아웃 버튼 */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {}}
-              aria-label="로그아웃"
-              className="gap-1.5 text-muted-foreground"
-            >
-              {/* TODO: Task 007에서 POST /api/auth/logout 호출 구현 */}
-              <LogOut className="size-4" aria-hidden="true" />
-              <span className="hidden sm:inline">로그아웃</span>
-            </Button>
+            <LogoutButton />
           </div>
         </div>
       </header>
@@ -114,18 +70,7 @@ export default async function AdminPage() {
             </p>
           </div>
 
-          {/* 새로고침 버튼 (더미) */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {}}
-            aria-label="목록 새로고침"
-            className="gap-1.5"
-          >
-            {/* TODO: Task 009에서 데이터 리페치 로직 구현 */}
-            <RefreshCw className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">새로고침</span>
-          </Button>
+          <RefreshButton />
         </div>
 
         {/* 견적서 테이블 컴포넌트 */}

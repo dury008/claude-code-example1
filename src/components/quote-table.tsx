@@ -1,90 +1,73 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Copy, Check, FileText, InboxIcon } from "lucide-react";
-
-/** 견적서 목록 항목 타입 (더미 데이터용, 실제는 QuoteListItem 사용) */
-interface QuoteRow {
-  id: string;
-  project_name: string;
-  client_name: string;
-  status: "Draft" | "Sent" | "Accepted" | "Rejected";
-  total_amount: number;
-  valid_until: string;
-}
+import type { QuoteListItem, QuoteStatus } from "@/types/quote";
 
 interface QuoteTableProps {
-  /** 견적서 목록 데이터 */
-  quotes: QuoteRow[];
+  quotes: QuoteListItem[];
   className?: string;
 }
 
-/**
- * 상태별 Badge 스타일 매핑
- * Draft=회색, Sent=파랑, Accepted=초록, Rejected=빨강
- */
-function getStatusBadgeStyle(status: QuoteRow["status"]): string {
+/** 상태별 Badge 스타일 매핑 */
+function getStatusBadgeStyle(status: QuoteStatus): string {
   switch (status) {
-    case "Draft":
+    case "대기":
       return "bg-muted text-muted-foreground border-border";
-    case "Sent":
-      return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800";
-    case "Accepted":
+    case "승인":
       return "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800";
-    case "Rejected":
+    case "거절":
       return "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800";
   }
 }
 
-/** 상태 한국어 표기 */
-function getStatusLabel(status: QuoteRow["status"]): string {
+/** 상태 표시 레이블 */
+function getStatusLabel(status: QuoteStatus): string {
   switch (status) {
-    case "Draft":
-      return "임시저장";
-    case "Sent":
-      return "발송됨";
-    case "Accepted":
-      return "수락됨";
-    case "Rejected":
-      return "거절됨";
+    case "대기":
+      return "대기";
+    case "승인":
+      return "승인";
+    case "거절":
+      return "거절";
   }
 }
 
 /** 탭 필터 타입 */
-type FilterTab = "전체" | QuoteRow["status"];
+type FilterTab = "전체" | QuoteStatus;
 
 /** 탭 목록 */
-const TABS: FilterTab[] = ["전체", "Draft", "Sent", "Accepted", "Rejected"];
+const TABS: FilterTab[] = ["전체", "대기", "승인", "거절"];
 
 /**
  * 견적서 행 컴포넌트
- * 각 견적서의 정보 및 링크 복사 버튼을 표시합니다.
  */
 function QuoteRow({
   quote,
   onCopyLink,
   copiedId,
 }: {
-  quote: QuoteRow;
-  onCopyLink: (id: string) => void;
+  quote: QuoteListItem;
+  onCopyLink: (id: string, shareUrl: string) => void;
   copiedId: string | null;
 }) {
   const isCopied = copiedId === quote.id;
 
   return (
     <tr className="border-b border-border/50 transition-colors hover:bg-muted/30">
-      {/* 프로젝트명 */}
+      {/* 견적서 번호 */}
       <td className="py-3 px-4">
         <div className="flex items-center gap-2">
           <FileText
             className="size-4 text-muted-foreground shrink-0"
             aria-hidden="true"
           />
-          <span className="font-medium text-sm">{quote.project_name}</span>
+          <span className="font-medium text-sm">{quote.quote_number}</span>
         </div>
       </td>
 
@@ -120,8 +103,8 @@ function QuoteRow({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => onCopyLink(quote.id)}
-          aria-label={`${quote.project_name} 링크 복사`}
+          onClick={() => onCopyLink(quote.id, quote.share_url)}
+          aria-label={`${quote.quote_number} 링크 복사`}
           className="gap-1.5"
         >
           {isCopied ? (
@@ -141,10 +124,7 @@ function QuoteRow({
   );
 }
 
-/**
- * 빈 상태 컴포넌트
- * 필터링 결과가 없을 때 표시됩니다.
- */
+/** 빈 상태 컴포넌트 */
 function EmptyState({ filter }: { filter: FilterTab }) {
   return (
     <tr>
@@ -157,7 +137,7 @@ function EmptyState({ filter }: { filter: FilterTab }) {
           <p className="text-sm font-medium text-muted-foreground">
             {filter === "전체"
               ? "등록된 견적서가 없습니다."
-              : `'${getStatusLabel(filter as QuoteRow["status"])}' 상태의 견적서가 없습니다.`}
+              : `'${getStatusLabel(filter as QuoteStatus)}' 상태의 견적서가 없습니다.`}
           </p>
         </div>
       </td>
@@ -165,17 +145,14 @@ function EmptyState({ filter }: { filter: FilterTab }) {
   );
 }
 
-/**
- * 모바일용 견적서 카드 컴포넌트
- * 작은 화면에서 테이블 대신 카드 형태로 표시됩니다.
- */
+/** 모바일용 견적서 카드 컴포넌트 */
 function QuoteCard({
   quote,
   onCopyLink,
   copiedId,
 }: {
-  quote: QuoteRow;
-  onCopyLink: (id: string) => void;
+  quote: QuoteListItem;
+  onCopyLink: (id: string, shareUrl: string) => void;
   copiedId: string | null;
 }) {
   const isCopied = copiedId === quote.id;
@@ -185,7 +162,7 @@ function QuoteCard({
       {/* 카드 헤더 */}
       <div className="flex items-start justify-between gap-2">
         <div className="space-y-0.5 min-w-0">
-          <p className="font-medium text-sm truncate">{quote.project_name}</p>
+          <p className="font-medium text-sm truncate">{quote.quote_number}</p>
           <p className="text-xs text-muted-foreground">{quote.client_name}</p>
         </div>
         <Badge
@@ -212,8 +189,8 @@ function QuoteCard({
       <Button
         variant="outline"
         size="sm"
-        onClick={() => onCopyLink(quote.id)}
-        aria-label={`${quote.project_name} 링크 복사`}
+        onClick={() => onCopyLink(quote.id, quote.share_url)}
+        aria-label={`${quote.quote_number} 링크 복사`}
         className="w-full gap-1.5"
       >
         {isCopied ? (
@@ -234,23 +211,33 @@ function QuoteCard({
 
 /**
  * 견적서 목록 테이블 컴포넌트
- * 상태별 필터 탭과 함께 견적서 목록을 표시합니다.
- * 데스크톱: 테이블 뷰, 모바일: 카드 뷰
  */
 export function QuoteTable({ quotes, className }: QuoteTableProps) {
   const [activeTab, setActiveTab] = useState<FilterTab>("전체");
-  // TODO: 실제 클립보드 복사 및 토스트 알림 연동 (Task 009)
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  /**
-   * 링크 복사 핸들러 (더미 처리)
-   * TODO: navigator.clipboard.writeText() + sonner 토스트 알림 연동
-   */
-  const handleCopyLink = (id: string) => {
-    // TODO: 실제 공유 URL 생성 로직 구현 필요
-    console.log("링크 복사:", id);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+  const handleCopyLink = async (id: string, shareUrl: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        // 클립보드 API 미지원 환경 폴백
+        const el = document.createElement("textarea");
+        el.value = shareUrl;
+        el.style.position = "fixed";
+        el.style.left = "-9999px";
+        document.body.appendChild(el);
+        el.focus();
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
+      }
+      toast.success("링크가 복사되었습니다");
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      toast.error("클립보드 복사에 실패했습니다");
+    }
   };
 
   /** 활성 탭에 따른 필터링 */
@@ -274,7 +261,7 @@ export function QuoteTable({ quotes, className }: QuoteTableProps) {
                 : quotes.filter((q) => q.status === tab).length;
             return (
               <TabsTrigger key={tab} value={tab} className="gap-1.5">
-                <span>{tab === "전체" ? "전체" : getStatusLabel(tab as QuoteRow["status"])}</span>
+                <span>{tab === "전체" ? "전체" : getStatusLabel(tab as QuoteStatus)}</span>
                 <span className="text-xs opacity-60">({count})</span>
               </TabsTrigger>
             );
@@ -288,40 +275,22 @@ export function QuoteTable({ quotes, className }: QuoteTableProps) {
               <table className="w-full" aria-label="견적서 목록">
                 <thead>
                   <tr className="border-b border-border/60 bg-muted/30">
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground"
-                    >
-                      프로젝트명
+                    <th scope="col" className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground">
+                      견적서 번호
                     </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground"
-                    >
+                    <th scope="col" className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground">
                       클라이언트
                     </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground"
-                    >
+                    <th scope="col" className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground">
                       상태
                     </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground"
-                    >
+                    <th scope="col" className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground">
                       총액
                     </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground"
-                    >
+                    <th scope="col" className="py-2.5 px-4 text-left text-xs font-medium text-muted-foreground">
                       유효기간
                     </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 text-right text-xs font-medium text-muted-foreground"
-                    >
+                    <th scope="col" className="py-2.5 px-4 text-right text-xs font-medium text-muted-foreground">
                       액션
                     </th>
                   </tr>
@@ -354,7 +323,7 @@ export function QuoteTable({ quotes, className }: QuoteTableProps) {
                   <p className="text-sm font-medium text-muted-foreground">
                     {tab === "전체"
                       ? "등록된 견적서가 없습니다."
-                      : `'${getStatusLabel(tab as QuoteRow["status"])}' 상태의 견적서가 없습니다.`}
+                      : `'${getStatusLabel(tab as QuoteStatus)}' 상태의 견적서가 없습니다.`}
                   </p>
                 </div>
               ) : (

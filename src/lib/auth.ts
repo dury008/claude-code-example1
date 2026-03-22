@@ -5,7 +5,10 @@ export interface SessionData {
   isAdmin: boolean;
 }
 
-// TODO: SESSION_SECRET이 32자 미만이면 iron-session이 오류를 던짐 - 배포 전 확인 필수
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === "fallback-secret-change-in-production") {
+  console.warn("[auth] SESSION_SECRET 환경변수가 설정되지 않았습니다. 프로덕션 배포 전 반드시 설정하세요.");
+}
+
 const sessionOptions: SessionOptions = {
   cookieName: "quote-viewer-session",
   password: process.env.SESSION_SECRET ?? "fallback-secret-change-in-production",
@@ -32,7 +35,7 @@ export function validateAdminCredentials(id: string, password: string): boolean 
   const adminPassword = process.env.ADMIN_PASSWORD;
 
   if (!adminId || !adminPassword) {
-    // TODO: 환경변수 미설정 시 경고 로그
+    console.warn("[auth] ADMIN_ID 또는 ADMIN_PASSWORD 환경변수가 설정되지 않았습니다");
     return false;
   }
 
